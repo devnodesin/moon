@@ -9,8 +9,41 @@ import (
 	"strings"
 	"time"
 
-	_ "github.com/mattn/go-sqlite3"
+	sqlite3 "github.com/mattn/go-sqlite3"
 )
+
+// moonSQLiteDriver registers a Unicode-aware lower() SQL function. SQLite's
+// built-in lower() only folds ASCII, which would make ?q= case-sensitive for
+// non-ASCII text. Using a dedicated driver keeps this behavior scoped to Moon
+// connections without affecting other users of the "sqlite3" driver.
+const moonSQLiteDriver = "moon_sqlite3"
+
+func init() {
+	sql.Register(moonSQLiteDriver, &sqlite3.SQLiteDriver{
+		ConnectHook: func(conn *sqlite3.SQLiteConn) error {
+			return conn.RegisterFunc("lower", unicodeLower, true)
+		},
+	})
+}
+
+// unicodeLower applies deterministic Unicode simple case mapping via the Go
+// standard library. Full multi-character folds (e.g. ß -> ss) are not applied.
+// NULL must stay NULL; go-sqlite3 passes it as a nil []byte to an any argument.
+func unicodeLower(value any) any {
+	switch v := value.(type) {
+	case string:
+		return strings.ToLower(v)
+	case []byte:
+		if v == nil {
+			return nil
+		}
+		return strings.ToLower(string(v))
+	case nil:
+		return nil
+	default:
+		return strings.ToLower(fmt.Sprint(v))
+	}
+}
 
 // ---------------------------------------------------------------------------
 // SQLite type mapping constants
@@ -64,7 +97,7 @@ func NewSQLiteAdapter(cfg DatabaseConfig, logger *Logger) (*SQLiteAdapter, error
 		dsn = cfg.Database
 	}
 
-	db, err := sql.Open("sqlite3", dsn)
+	db, err := sql.Open(moonSQLiteDriver, dsn)
 	if err != nil {
 		return nil, newAdapterError("NewSQLiteAdapter", "", "failed to open database", err)
 	}

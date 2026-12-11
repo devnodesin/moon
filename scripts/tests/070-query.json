@@ -70,7 +70,7 @@
     {
       "name": "Full-Text Search",
       "cmd": "GET",
-      "details": "Use `?q={term}` to search across all string fields.",
+      "details": "Use `?q={term}` to search across all string fields. Matching is case-insensitive (substring match).",
       "endpoint": "/data/products:query?q=mouse",
       "headers": {
         "Authorization": "Bearer $ACCESS_TOKEN"

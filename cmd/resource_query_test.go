@@ -475,6 +475,182 @@ func TestResourceQuery_Search(t *testing.T) {
 	}
 }
 
+// setupCustomerSearchTest creates a customers collection that mirrors the BMS
+// customer picker: a name and a company string field plus an active filter.
+func setupCustomerSearchTest(t *testing.T) *ResourceQueryHandler {
+	t.Helper()
+	dbPath := filepath.Join(t.TempDir(), "customer_search_test.db")
+	cfg := DatabaseConfig{
+		Connection:         DBConnectionSQLite,
+		Database:           dbPath,
+		QueryTimeout:       5,
+		SlowQueryThreshold: 500,
+	}
+	adapter, err := NewSQLiteAdapter(cfg, NewTestLogger(&bytes.Buffer{}))
+	if err != nil {
+		t.Fatalf("NewSQLiteAdapter: %v", err)
+	}
+	t.Cleanup(func() { adapter.Close() })
+
+	ctx := context.Background()
+	ddl := `CREATE TABLE customers (
+		id TEXT PRIMARY KEY,
+		name TEXT NOT NULL,
+		company TEXT NOT NULL,
+		active BOOLEAN NOT NULL DEFAULT 1
+	)`
+	if err := adapter.ExecDDL(ctx, ddl); err != nil {
+		t.Fatalf("ExecDDL customers: %v", err)
+	}
+
+	customers := []map[string]any{
+		{"id": "C001", "name": "S RAVI", "company": "ACME Corp", "active": int64(1)},
+		{"id": "C002", "name": "Sourav Mishra", "company": "Globex", "active": int64(1)},
+		{"id": "C003", "name": "Ravi Inactive", "company": "Test Co", "active": int64(0)},
+		{"id": "C004", "name": "Alice Smith", "company": "Initech", "active": int64(1)},
+		{"id": "C005", "name": "Émile Müller", "company": "Café Rouge", "active": int64(1)},
+	}
+	for _, c := range customers {
+		if err := adapter.InsertRow(ctx, "customers", c); err != nil {
+			t.Fatalf("InsertRow: %v", err)
+		}
+	}
+
+	registry, err := NewSchemaRegistry(adapter)
+	if err != nil {
+		t.Fatalf("NewSchemaRegistry: %v", err)
+	}
+	return NewResourceQueryHandler(adapter, registry, &AppConfig{Server: ServerConfig{Prefix: ""}})
+}
+
+func searchCustomerIDs(t *testing.T, h *ResourceQueryHandler, rawPath string) ([]string, map[string]any) {
+	t.Helper()
+	w := httptest.NewRecorder()
+	h.HandleQuery(w, makeQueryRequest(rawPath))
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 for %s, got %d: %s", rawPath, w.Code, w.Body.String())
+	}
+	resp := decodeRQResponse(t, w)
+	// An empty result set is omitted entirely by the data omitempty envelope.
+	rawData, _ := resp["data"].([]any)
+	var ids []string
+	for _, item := range rawData {
+		ids = append(ids, item.(map[string]any)["id"].(string))
+	}
+	return ids, resp["meta"].(map[string]any)
+}
+
+func assertIDs(t *testing.T, got, want []string) {
+	t.Helper()
+	if len(got) != len(want) {
+		t.Fatalf("got ids %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("got ids %v, want %v", got, want)
+		}
+	}
+}
+
+func TestResourceQuery_Search_CaseInsensitive(t *testing.T) {
+	h := setupCustomerSearchTest(t)
+
+	// "rav" is the substring shared by "S RAVI" and "Sourav Mishra".
+	for _, term := range []string{"rav", "RAV", "RaV"} {
+		t.Run(term, func(t *testing.T) {
+			ids, meta := searchCustomerIDs(t, h, "/data/customers:query?active[eq]=1&q="+term)
+			assertIDs(t, ids, []string{"C001", "C002"})
+			if meta["total"] != float64(2) || meta["count"] != float64(2) {
+				t.Fatalf("unexpected meta for q=%s: %#v", term, meta)
+			}
+		})
+	}
+
+	// Full "ravi" only occurs in "S RAVI"; substring semantics must be kept.
+	for _, term := range []string{"ravi", "RAVI", "RaVi"} {
+		t.Run(term, func(t *testing.T) {
+			ids, _ := searchCustomerIDs(t, h, "/data/customers:query?active[eq]=1&q="+term)
+			assertIDs(t, ids, []string{"C001"})
+		})
+	}
+}
+
+func TestResourceQuery_Search_CaseInsensitive_AllStringFields(t *testing.T) {
+	h := setupCustomerSearchTest(t)
+
+	for _, term := range []string{"acme", "ACME", "AcMe"} {
+		t.Run(term, func(t *testing.T) {
+			ids, _ := searchCustomerIDs(t, h, "/data/customers:query?q="+term)
+			assertIDs(t, ids, []string{"C001"})
+		})
+	}
+}
+
+func TestResourceQuery_Search_CaseInsensitive_Unicode(t *testing.T) {
+	h := setupCustomerSearchTest(t)
+
+	for _, term := range []string{"ÉMILE", "émile", "MÜLLER", "müller", "café"} {
+		t.Run(term, func(t *testing.T) {
+			ids, _ := searchCustomerIDs(t, h, "/data/customers:query?q="+url.QueryEscape(term))
+			assertIDs(t, ids, []string{"C005"})
+		})
+	}
+}
+
+func TestResourceQuery_Search_NoMatch(t *testing.T) {
+	h := setupCustomerSearchTest(t)
+
+	ids, meta := searchCustomerIDs(t, h, "/data/customers:query?q=nonexistentname")
+	if len(ids) != 0 {
+		t.Fatalf("expected no rows, got %v", ids)
+	}
+	if meta["total"] != float64(0) || meta["count"] != float64(0) {
+		t.Fatalf("unexpected meta: %#v", meta)
+	}
+}
+
+func TestResourceQuery_Search_WithPaginationFieldsFilterAndSort(t *testing.T) {
+	h := setupCustomerSearchTest(t)
+
+	base := "/data/customers:query?active[eq]=1&q=rav&sort=name&fields=id,name"
+	firstIDs, meta := searchCustomerIDs(t, h, base+"&page=1&per_page=1")
+	assertIDs(t, firstIDs, []string{"C001"})
+	if meta["total"] != float64(2) || meta["count"] != float64(1) || meta["total_pages"] != float64(2) {
+		t.Fatalf("unexpected page 1 meta: %#v", meta)
+	}
+
+	secondIDs, meta := searchCustomerIDs(t, h, base+"&page=2&per_page=1")
+	assertIDs(t, secondIDs, []string{"C002"})
+	if meta["total"] != float64(2) || meta["current_page"] != float64(2) {
+		t.Fatalf("unexpected page 2 meta: %#v", meta)
+	}
+
+	w := httptest.NewRecorder()
+	h.HandleQuery(w, makeQueryRequest(base+"&page=1&per_page=1"))
+	resp := decodeRQResponse(t, w)
+	record := resp["data"].([]any)[0].(map[string]any)
+	if _, ok := record["name"]; !ok {
+		t.Fatal("expected projected name field")
+	}
+	if _, ok := record["company"]; ok {
+		t.Fatal("company must not be present in projection")
+	}
+	links := resp["links"].(map[string]any)
+	next := links["next"].(string)
+	if !strings.Contains(next, "q=rav") || !strings.Contains(next, "page=2") {
+		t.Fatalf("pagination links must preserve q: %s", next)
+	}
+}
+
+func TestResourceQuery_Search_SearchTermIsParameterized(t *testing.T) {
+	h := setupCustomerSearchTest(t)
+
+	ids, _ := searchCustomerIDs(t, h, "/data/customers:query?q="+url.QueryEscape("' OR 1=1 --"))
+	if len(ids) != 0 {
+		t.Fatalf("search term must be treated as data, got %v", ids)
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Tests: Filters
 // ---------------------------------------------------------------------------

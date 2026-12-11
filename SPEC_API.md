@@ -263,9 +263,14 @@ Unless a more specific endpoint contract says otherwise, query endpoints use the
 | `page`     | Default `1`; must be at least `1`                                                                           |
 | `per_page` | Default `15`; maximum `200`                                                                                 |
 | `sort`     | Comma-separated fields; `-field` means descending                                                           |
-| `q`        | Full-text search across text-searchable fields only                                                         |
+| `q`        | Case-insensitive full-text search across text-searchable fields only (substring match)                      |
 | `fields`   | Comma-separated field projection; every field must exist; `id` is always included for record queries        |
 | `filter`   | Field filters using `eq`, `ne`, `gt`, `lt`, `gte`, `lte`, `like`, `in`, subject to field-type compatibility |
+
+Full-text `q` matching is case-insensitive for every string field: `ravi`, `RAVI`,
+and `RaVi` all match the same records. It uses deterministic Unicode simple case
+mapping (not just ASCII); multi-character case folds such as `ß` ↔ `ss` are not
+supported.
 
 Validation rules:
 

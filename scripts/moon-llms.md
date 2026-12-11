@@ -2553,7 +2553,7 @@ curl -s -X GET "http://localhost:6000/data/products:query?quantity[gt]=5&brand[e
     {
       "brand": "Wow",
       "details": "Ergonomic wireless mouse",
-      "id": "01M6Z8R74P61SA3CHC5795239S",
+      "id": "01M9JCC1BMHJFWFVZPY0ZV9ZYA",
       "price": 29,
       "quantity": 10,
       "title": "Wireless Mouse"
@@ -2561,7 +2561,7 @@ curl -s -X GET "http://localhost:6000/data/products:query?quantity[gt]=5&brand[e
     {
       "brand": "Wow",
       "details": "Full HD monitor",
-      "id": "01M6Z8R74QJFY4S29C23DY4B8N",
+      "id": "01M9JCC1BRNGNMQ2CBKS9C4Q8X",
       "price": 199,
       "quantity": 20,
       "title": "Monitor 21 inch"
@@ -2569,7 +2569,7 @@ curl -s -X GET "http://localhost:6000/data/products:query?quantity[gt]=5&brand[e
     {
       "brand": "Wow",
       "details": "Adjustable laptop stand",
-      "id": "01M6Z8R74QFCY42X3HDS8W88J0",
+      "id": "01M9JCC1BSKVKABDA8Y5V78Y9Y",
       "price": 49,
       "quantity": 8,
       "title": "Laptop Stand"
@@ -2609,7 +2609,7 @@ curl -s -X GET "http://localhost:6000/data/products:query?sort=-quantity,title" 
     {
       "brand": "Orange",
       "details": "Gaming keyboard",
-      "id": "01M6Z8R74PAGQRHH4JTR2YV6EM",
+      "id": "01M9JCC1BPCETJCJGCM2J4V4MG",
       "price": 19,
       "quantity": 55,
       "title": "USB Keyboard"
@@ -2617,7 +2617,7 @@ curl -s -X GET "http://localhost:6000/data/products:query?sort=-quantity,title" 
     {
       "brand": "Wow",
       "details": "Full HD monitor",
-      "id": "01M6Z8R74QJFY4S29C23DY4B8N",
+      "id": "01M9JCC1BRNGNMQ2CBKS9C4Q8X",
       "price": 199,
       "quantity": 20,
       "title": "Monitor 21 inch"
@@ -2625,7 +2625,7 @@ curl -s -X GET "http://localhost:6000/data/products:query?sort=-quantity,title" 
     {
       "brand": "Wow",
       "details": "Ergonomic wireless mouse",
-      "id": "01M6Z8R74P61SA3CHC5795239S",
+      "id": "01M9JCC1BMHJFWFVZPY0ZV9ZYA",
       "price": 29,
       "quantity": 10,
       "title": "Wireless Mouse"
@@ -2633,7 +2633,7 @@ curl -s -X GET "http://localhost:6000/data/products:query?sort=-quantity,title" 
     {
       "brand": "Wow",
       "details": "Adjustable laptop stand",
-      "id": "01M6Z8R74QFCY42X3HDS8W88J0",
+      "id": "01M9JCC1BSKVKABDA8Y5V78Y9Y",
       "price": 49,
       "quantity": 8,
       "title": "Laptop Stand"
@@ -2641,7 +2641,7 @@ curl -s -X GET "http://localhost:6000/data/products:query?sort=-quantity,title" 
     {
       "brand": "Orange",
       "details": "1080p webcam",
-      "id": "01M6Z8R74Q058NQRZ29WH89JZ3",
+      "id": "01M9JCC1BVB77HRAHYQ70RP1BS",
       "price": 79,
       "quantity": 3,
       "title": "Webcam HD"
@@ -2665,7 +2665,7 @@ curl -s -X GET "http://localhost:6000/data/products:query?sort=-quantity,title" 
 
 ### Full-Text Search
 
-Use `?q={term}` to search across all string fields.
+Use `?q={term}` to search across all string fields. Matching is case-insensitive (substring match).
 
 ```bash
 curl -s -X GET "http://localhost:6000/data/products:query?q=mouse" \
@@ -2681,7 +2681,7 @@ curl -s -X GET "http://localhost:6000/data/products:query?q=mouse" \
     {
       "brand": "Wow",
       "details": "Ergonomic wireless mouse",
-      "id": "01M6Z8R74P61SA3CHC5795239S",
+      "id": "01M9JCC1BMHJFWFVZPY0ZV9ZYA",
       "price": 29,
       "quantity": 10,
       "title": "Wireless Mouse"
@@ -2719,27 +2719,27 @@ curl -s -X GET "http://localhost:6000/data/products:query?fields=quantity,title"
   "message": "Resources retrieved successfully",
   "data": [
     {
-      "id": "01M6Z8R74P61SA3CHC5795239S",
+      "id": "01M9JCC1BMHJFWFVZPY0ZV9ZYA",
       "quantity": 10,
       "title": "Wireless Mouse"
     },
     {
-      "id": "01M6Z8R74PAGQRHH4JTR2YV6EM",
+      "id": "01M9JCC1BPCETJCJGCM2J4V4MG",
       "quantity": 55,
       "title": "USB Keyboard"
     },
     {
-      "id": "01M6Z8R74QJFY4S29C23DY4B8N",
+      "id": "01M9JCC1BRNGNMQ2CBKS9C4Q8X",
       "quantity": 20,
       "title": "Monitor 21 inch"
     },
     {
-      "id": "01M6Z8R74QFCY42X3HDS8W88J0",
+      "id": "01M9JCC1BSKVKABDA8Y5V78Y9Y",
       "quantity": 8,
       "title": "Laptop Stand"
     },
     {
-      "id": "01M6Z8R74Q058NQRZ29WH89JZ3",
+      "id": "01M9JCC1BVB77HRAHYQ70RP1BS",
       "quantity": 3,
       "title": "Webcam HD"
     }
@@ -2778,7 +2778,7 @@ curl -s -X GET "http://localhost:6000/data/products:query?per_page=2&page=1" \
     {
       "brand": "Wow",
       "details": "Ergonomic wireless mouse",
-      "id": "01M6Z8R74P61SA3CHC5795239S",
+      "id": "01M9JCC1BMHJFWFVZPY0ZV9ZYA",
       "price": 29,
       "quantity": 10,
       "title": "Wireless Mouse"
@@ -2786,7 +2786,7 @@ curl -s -X GET "http://localhost:6000/data/products:query?per_page=2&page=1" \
     {
       "brand": "Orange",
       "details": "Gaming keyboard",
-      "id": "01M6Z8R74PAGQRHH4JTR2YV6EM",
+      "id": "01M9JCC1BPCETJCJGCM2J4V4MG",
       "price": 19,
       "quantity": 55,
       "title": "USB Keyboard"
@@ -2824,19 +2824,19 @@ curl -s -X GET "http://localhost:6000/data/products:query?brand[eq]=Wow&sort=-pr
   "message": "Resources retrieved successfully",
   "data": [
     {
-      "id": "01M6Z8R74QJFY4S29C23DY4B8N",
+      "id": "01M9JCC1BRNGNMQ2CBKS9C4Q8X",
       "price": 199,
       "quantity": 20,
       "title": "Monitor 21 inch"
     },
     {
-      "id": "01M6Z8R74QFCY42X3HDS8W88J0",
+      "id": "01M9JCC1BSKVKABDA8Y5V78Y9Y",
       "price": 49,
       "quantity": 8,
       "title": "Laptop Stand"
     },
     {
-      "id": "01M6Z8R74P61SA3CHC5795239S",
+      "id": "01M9JCC1BMHJFWFVZPY0ZV9ZYA",
       "price": 29,
       "quantity": 10,
       "title": "Wireless Mouse"

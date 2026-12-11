@@ -70,7 +70,12 @@ func buildWhereClause(opts QueryOptions) (string, []any) {
 	if opts.Search != "" && len(opts.SearchFields) > 0 {
 		var searchConds []string
 		for _, sf := range opts.SearchFields {
-			searchConds = append(searchConds, fmt.Sprintf("%s LIKE ?", quoteIdent(sf)))
+			// LOWER on both sides makes the substring match case-insensitive
+			// without changing LIKE wildcard semantics. The search term stays
+			// a bound parameter. SQLite installs a Unicode-aware lower()
+			// implementation (its built-in one is ASCII-only); PostgreSQL and
+			// MySQL use their own Unicode-aware lower().
+			searchConds = append(searchConds, fmt.Sprintf("LOWER(%s) LIKE LOWER(?)", quoteIdent(sf)))
 			args = append(args, "%"+opts.Search+"%")
 		}
 		conditions = append(conditions, "("+strings.Join(searchConds, " OR ")+")")

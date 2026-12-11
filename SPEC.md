@@ -658,7 +658,7 @@ Query constraints:
 | `page`     | default `1`; must be at least `1`                                           |
 | `per_page` | default `15`; maximum `200`                                                 |
 | `sort`     | every sort field must exist in the target schema; `-field` means descending |
-| `q`        | applies only to text-searchable fields                                      |
+| `q`        | applies only to text-searchable fields; matching is case-insensitive         |
 | `fields`   | every projected field must exist; `id` is always included                   |
 | `filter`   | only operators valid for the field type are allowed                         |
 
