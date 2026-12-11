@@ -1223,6 +1223,9 @@ func prepareValueForDB(value any, fieldType string) any {
 	}
 	switch fieldType {
 	case MoonFieldTypeBoolean:
+		// Keep a real bool: go-sqlite3 binds it as 1/0 for SQLite's INTEGER
+		// affinity, while pgx maps it to PostgreSQL BOOLEAN. An int64 would be
+		// sent as bigint, which PostgreSQL rejects for BOOLEAN columns.
 		return toBool(value)
 	case MoonFieldTypeJSON:
 		b, err := json.Marshal(value)
@@ -1233,14 +1236,6 @@ func prepareValueForDB(value any, fieldType string) any {
 	default:
 		return value
 	}
-}
-
-// boolToInt converts a bool to 0 or 1 for SQLite storage.
-func boolToInt(b bool) int64 {
-	if b {
-		return 1
-	}
-	return 0
 }
 
 // isUniqueViolation checks if an error indicates a unique constraint violation.

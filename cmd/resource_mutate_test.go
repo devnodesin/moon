@@ -1447,8 +1447,8 @@ func TestPrepareValueForDB(t *testing.T) {
 		want      any
 	}{
 		{"nil value", nil, MoonFieldTypeString, nil},
-		{"bool true", true, MoonFieldTypeBoolean, int64(1)},
-		{"bool false", false, MoonFieldTypeBoolean, int64(0)},
+		{"bool true", true, MoonFieldTypeBoolean, true},
+		{"bool false", false, MoonFieldTypeBoolean, false},
 		{"json map", map[string]any{"a": 1}, MoonFieldTypeJSON, `{"a":1}`},
 		{"json array", []any{1, 2}, MoonFieldTypeJSON, `[1,2]`},
 		{"string passthrough", "hello", MoonFieldTypeString, "hello"},
@@ -1472,6 +1472,35 @@ func TestPrepareValueForDB(t *testing.T) {
 			if got != tt.want {
 				t.Errorf("prepareValueForDB(%v, %q) = %v (%T), want %v (%T)",
 					tt.value, tt.fieldType, got, got, tt.want, tt.want)
+			}
+		})
+	}
+}
+
+// Boolean values must reach the adapters as real Go bools. go-sqlite3 binds
+// bool as 1/0 for SQLite's INTEGER-affinity boolean columns, while pgx sends a
+// PostgreSQL boolean. An int64 would be typed as bigint, which PostgreSQL
+// rejects for a BOOLEAN column (no implicit integer-to-boolean assignment cast).
+func TestPrepareValueForDB_BooleanStaysBool(t *testing.T) {
+	tests := []struct {
+		name  string
+		value any
+		want  bool
+	}{
+		{"true", true, true},
+		{"false", false, false},
+		{"coerced true", int64(1), true},
+		{"coerced false", 0, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := prepareValueForDB(tt.value, MoonFieldTypeBoolean)
+			b, ok := got.(bool)
+			if !ok {
+				t.Fatalf("prepareValueForDB(%v) = %T (%v), want bool", tt.value, got, got)
+			}
+			if b != tt.want {
+				t.Fatalf("prepareValueForDB(%v) = %v, want %v", tt.value, b, tt.want)
 			}
 		})
 	}
